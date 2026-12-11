@@ -4,7 +4,8 @@
     "maxDeals": 1500,
     "maxAgeDays": 10,
     "timeoutMs": 20000,
-    "autoImportMinutes": 30
+    "autoImportMinutes": 30,
+    "userAgent": "Rabaton/1.0 (+https://github.com/doester1/rabaton)"
   },
   "sources": [
     {

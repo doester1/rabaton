@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto';
 
-const USER_AGENT = 'Mozilla/5.0 (compatible; RabatonBot/1.0; +https://github.com/)';
+// Opisowy User-Agent – część API (np. CheapShark) odrzuca ogólne nagłówki z serwerów chmurowych.
+// Można go nadpisać w sources.config.json → settings.userAgent.
+let USER_AGENT = 'Rabaton/1.0 (+https://github.com/doester1/rabaton)';
+export function setUserAgent(ua) {
+  if (ua) USER_AGENT = ua;
+}
 
 /** fetch z limitem czasu i ponowieniem przy błędach sieci / 5xx */
 export async function fetchWithRetry(url, { timeoutMs = 20000, retries = 2, accept } = {}) {

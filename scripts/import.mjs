@@ -10,6 +10,7 @@ import rss from './sources/rss.mjs';
 import cheapshark from './sources/cheapshark.mjs';
 import epic from './sources/epic.mjs';
 import gamerpower from './sources/gamerpower.mjs';
+import { setUserAgent } from './lib/util.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG_PATH = join(ROOT, 'sources.config.json');
@@ -44,6 +45,7 @@ export async function runImport({ log = console.log } = {}) {
   const started = Date.now();
   const config = await loadConfig();
   const settings = { maxDeals: 1500, maxAgeDays: 10, timeoutMs: 20000, ...config.settings };
+  setUserAgent(settings.userAgent);
   const previous = await loadPrevious();
   const prevBySource = new Map();
   for (const d of previous.deals || []) {
