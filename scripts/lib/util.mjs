@@ -20,7 +20,8 @@ export async function fetchWithRetry(url, { timeoutMs = 20000, retries = 2, acce
       });
       if (res.status >= 500 || res.status === 429) throw new Error(`HTTP ${res.status}`);
       if (!res.ok) {
-        const err = new Error(`HTTP ${res.status}`);
+        const body = (await res.text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 160);
+        const err = new Error(`HTTP ${res.status}${body ? `: ${body}` : ''}`);
         err.fatal = true;
         throw err;
       }
