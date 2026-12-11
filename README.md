@@ -28,8 +28,8 @@ Skonfigurowane w [`sources.config.json`](sources.config.json):
 
 | Źródło | Co daje | Link | Rabat |
 |---|---|---|---|
-| Sklepy na WooCommerce (Store API): Sylveco, Vianek, Paese, Czajnikowy, MUUV, Purite, Koszulkowo, Woodies, Bioline | produkty w promocji, cena i cena regularna | prosto do produktu | zawsze |
-| Sklepy na Shopify (`/products.json`): Pepco, Eveline, YOPE, Mokosh, Bellamy, Materace.pl, Activlab, Gogen, Modecom | produkty z ceną niższą niż „przed” | prosto do produktu | zawsze |
+| Sklepy na WooCommerce (Store API): Sylveco, Vianek, Paese, Czajnikowy, MUUV, Purite, Woodies, Bioline | produkty w promocji, cena i cena regularna | prosto do produktu | zawsze |
+| Sklepy na Shopify (`/products.json`): Eveline, YOPE, Mokosh, Bellamy, Activlab | produkty z ceną niższą niż „przed” | prosto do produktu | zawsze |
 | Steam (oficjalne Web API) | przecenione gry, ceny w zł, data końca promocji | prosto do sklepu | zawsze |
 | GOG.com (katalog sklepu) | przecenione gry, ceny w zł | prosto do sklepu | zawsze |
 | Epic Games Store (API) | gry rozdawane obecnie za darmo | prosto do sklepu | −100% |
