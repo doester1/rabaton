@@ -4,6 +4,10 @@ window.RABATON_CONFIG = {
   // Adres strony z własną domeną (potrzebny do polityki prywatności i AdSense), np. "https://rabaton.pl".
   siteUrl: '',
 
+  // Repozytorium z workflow importu – do ręcznej aktualizacji w trybie administratora
+  // (wejdź raz na adres strony z dopiskiem #admin; wyłączenie: #admin-off).
+  github: { repo: 'doester1/rabaton', workflow: 'update.yml' },
+
   // Kontakt do właściciela strony, pokazywany w polityce prywatności (np. adres e-mail do spraw strony).
   contact: '',
 

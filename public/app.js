@@ -662,11 +662,75 @@ async function checkForUpdates() {
 setInterval(checkForUpdates, POLL_MS);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdates(); });
 
-// Przycisk „Odśwież” działa tylko z lokalnym serwerem (npm run dev), który wystawia /api.
+// ---------- ręczna aktualizacja ----------
+// Lokalnie (npm run dev) „Odśwież” od razu uruchamia import przez /api.
+// Na GitHub Pages nie ma serwera: zwykły odwiedzający pobiera najnowsze dane, a właściciel
+// (tryb administratora: wejdź raz na adres strony z #admin) uruchamia import na GitHubie.
+const ADMIN_KEY = 'rabaton:admin';
+if (location.hash === '#admin') {
+  localStorage.setItem(ADMIN_KEY, '1');
+  history.replaceState(null, '', location.pathname + location.search);
+} else if (location.hash === '#admin-off') {
+  localStorage.removeItem(ADMIN_KEY);
+  history.replaceState(null, '', location.pathname + location.search);
+}
+const isAdmin = () => localStorage.getItem(ADMIN_KEY) === '1';
+
+function setBusy(on) {
+  els.refresh.classList.toggle('is-busy', on);
+  els.refresh.disabled = on;
+}
+
+/** Po uruchomieniu importu na GitHubie: sprawdzaj co 30 s, aż pojawią się nowe dane (najwyżej 15 min). */
+function waitForFreshData(since) {
+  const started = Date.now();
+  setBusy(true);
+  const timer = setInterval(async () => {
+    const next = await loadData({ silent: true });
+    if (next && next.generatedAt !== since) {
+      clearInterval(timer);
+      setBusy(false);
+      const known = new Set(data.deals.map((d) => d.id));
+      const added = next.deals.filter((d) => !known.has(d.id)).length;
+      applyData(next);
+      toast(`Zaktualizowano: ${next.total} promocji${added ? `, w tym ${added} nowych` : ''}`);
+    } else if (Date.now() - started > 15 * 60 * 1000) {
+      clearInterval(timer);
+      setBusy(false);
+      toast('Aktualizacja jeszcze trwa albo się nie udała – sprawdź zakładkę Actions na GitHubie');
+    }
+  }, 30 * 1000);
+}
+
+function setupStaticRefresh() {
+  const repo = CONFIG.github?.repo;
+  const workflow = CONFIG.github?.workflow || 'update.yml';
+  els.refresh.hidden = false;
+  if (isAdmin() && repo) els.refresh.title = 'Uruchom pobieranie promocji na GitHubie';
+  els.refresh.addEventListener('click', async () => {
+    if (isAdmin() && repo) {
+      // Uruchomienie wymaga zalogowania na GitHubie – token nie może trafić do kodu strony.
+      window.open(`https://github.com/${repo}/actions/workflows/${workflow}`, '_blank', 'noopener');
+      toast('Na GitHubie kliknij „Run workflow” → „Run workflow”. Nowe promocje pojawią się tu same za 1–3 min.');
+      waitForFreshData(data.generatedAt);
+      return;
+    }
+    setBusy(true);
+    const before = data.generatedAt;
+    await checkForUpdates();
+    setBusy(false);
+    toast(data.generatedAt !== before ? 'Wczytano najnowsze promocje' : `Masz najnowsze promocje (aktualizacja: ${timeAgo(data.generatedAt)})`);
+  });
+}
+
 async function setupRefreshButton() {
-  try {
-    const res = await fetch('api/status', { cache: 'no-store' });
-    if (!res.ok) return;
+  let res = null;
+  try { res = await fetch('api/status', { cache: 'no-store' }); } catch { /* brak API */ }
+  if (!res?.ok || !(res.headers.get('content-type') || '').includes('json')) {
+    setupStaticRefresh();
+    return;
+  }
+  {
     els.refresh.hidden = false;
     els.refresh.addEventListener('click', async () => {
       els.refresh.classList.add('is-busy');
@@ -685,7 +749,7 @@ async function setupRefreshButton() {
         els.refresh.disabled = false;
       }
     });
-  } catch { /* statyczny hosting – brak API */ }
+  }
 }
 
 // ---------- start ----------
