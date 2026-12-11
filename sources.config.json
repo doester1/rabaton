@@ -39,7 +39,7 @@
     { "id": "shop-vianek", "name": "Vianek", "type": "woocommerce", "domain": "www.vianek.pl", "store": "Vianek", "category": "Zdrowie i uroda", "retainDays": 0, "enabled": true },
     { "id": "shop-paese", "name": "Paese", "type": "woocommerce", "domain": "www.paese.pl", "store": "Paese", "category": "Zdrowie i uroda", "retainDays": 0, "enabled": true },
     { "id": "shop-czajnikowy", "name": "Czajnikowy (herbata)", "type": "woocommerce", "domain": "www.czajnikowy.com.pl", "store": "Czajnikowy", "category": "Spożywcze", "retainDays": 0, "enabled": true },
-    { "id": "shop-manymornings", "name": "Many Mornings (skarpety)", "type": "woocommerce", "domain": "manymornings.com", "store": "Many Mornings", "category": "Moda", "retainDays": 0, "enabled": true },
+    { "id": "shop-manymornings", "name": "Many Mornings (skarpety)", "type": "woocommerce", "domain": "manymornings.com", "store": "Many Mornings", "category": "Moda", "retainDays": 0, "enabled": false, "$comment": "wyłączone: sklep blokuje automatyczne zapytania (Cloudflare)" },
     {
       "id": "steam",
       "name": "Steam – promocje",

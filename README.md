@@ -28,7 +28,7 @@ Skonfigurowane w [`sources.config.json`](sources.config.json):
 
 | Źródło | Co daje | Link | Rabat |
 |---|---|---|---|
-| Sklepy na WooCommerce (Store API): Sylveco, Vianek, Paese, Czajnikowy, Many Mornings | produkty w promocji, cena i cena regularna | prosto do produktu | zawsze |
+| Sklepy na WooCommerce (Store API): Sylveco, Vianek, Paese, Czajnikowy | produkty w promocji, cena i cena regularna | prosto do produktu | zawsze |
 | Sklepy na Shopify (`/products.json`): Pepco, Eveline, YOPE, Mokosh, Bellamy | produkty z ceną niższą niż „przed” | prosto do produktu | zawsze |
 | Steam (oficjalne Web API) | przecenione gry, ceny w zł, data końca promocji | prosto do sklepu | zawsze |
 | GOG.com (katalog sklepu) | przecenione gry, ceny w zł | prosto do sklepu | zawsze |
