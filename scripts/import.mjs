@@ -18,7 +18,7 @@ const CONFIG_PATH = join(ROOT, 'sources.config.json');
 // Lokalny import nie rusza pliku w repozytorium, więc `git pull` nie ma konfliktów.
 export const PUBLIC_DATA = join(ROOT, 'public', 'data', 'deals.json');
 export const LOCAL_DATA = join(ROOT, '.data', 'deals.json');
-export const OUTPUT_PATH = process.env.CI || process.argv.includes('--publish') ? PUBLIC_DATA : LOCAL_DATA;
+export const OUTPUT_PATH = process.argv.includes('--publish') ? PUBLIC_DATA : LOCAL_DATA;
 
 const ADAPTERS = { rss, cheapshark, epic, gamerpower };
 const DAY = 24 * 60 * 60 * 1000;

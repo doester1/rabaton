@@ -32,7 +32,7 @@ jobs:
           node-version: 22
 
       - name: Import promocji
-        run: node scripts/import.mjs
+        run: node scripts/import.mjs --publish
 
       # Zapis danych w repozytorium: dzięki temu kolejny import zna poprzedni
       # stan (czas pierwszego pojawienia się, oferty z chwilowo niedziałających źródeł).
