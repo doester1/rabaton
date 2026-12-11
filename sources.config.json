@@ -1,0 +1,53 @@
+{
+  "$comment": "Lista źródeł promocji. Typy: rss (dowolny kanał RSS/Atom), cheapshark, epic, gamerpower. Ustaw enabled:false, żeby wyłączyć źródło. retainDays = ile dni trzymać okazje, które zniknęły już z kanału (0 = tylko bieżące).",
+  "settings": {
+    "maxDeals": 1500,
+    "maxAgeDays": 10,
+    "timeoutMs": 20000,
+    "autoImportMinutes": 30
+  },
+  "sources": [
+    {
+      "id": "pepper-hot",
+      "name": "Pepper – gorące",
+      "type": "rss",
+      "url": "https://www.pepper.pl/rss/hot",
+      "retainDays": 5,
+      "enabled": true
+    },
+    {
+      "id": "pepper-new",
+      "name": "Pepper – nowe",
+      "type": "rss",
+      "url": "https://www.pepper.pl/rss/nowe",
+      "retainDays": 3,
+      "enabled": true
+    },
+    {
+      "id": "epic",
+      "name": "Epic Games – za darmo",
+      "type": "epic",
+      "country": "PL",
+      "locale": "pl",
+      "retainDays": 0,
+      "enabled": true
+    },
+    {
+      "id": "gamerpower",
+      "name": "GamerPower – rozdawnictwa",
+      "type": "gamerpower",
+      "limit": 80,
+      "retainDays": 0,
+      "enabled": true
+    },
+    {
+      "id": "cheapshark",
+      "name": "CheapShark – gry PC",
+      "type": "cheapshark",
+      "pageSize": 60,
+      "minSavings": 50,
+      "retainDays": 0,
+      "enabled": true
+    }
+  ]
+}

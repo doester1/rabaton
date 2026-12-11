@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rabaton – wszystkie promocje w jednym miejscu</title>
+  <meta name="description" content="Rabaton zbiera promocje, okazje i darmowe gry z wielu źródeł i odświeża je automatycznie.">
+  <meta name="theme-color" content="#f4efe6">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top__inner">
+      <a class="brand" href="#" aria-label="Rabaton – strona główna">
+        <svg class="brand__tag" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 15.2V5a2 2 0 0 1 2-2h10.2a2 2 0 0 1 1.4.6l12.8 12.8a2 2 0 0 1 0 2.8L19.2 29.4a2 2 0 0 1-2.8 0L3.6 16.6a2 2 0 0 1-.6-1.4Z" fill="currentColor"/><circle cx="9.5" cy="9.5" r="2.6" fill="var(--paper)"/></svg>
+        <span class="brand__name">Rabaton</span>
+      </a>
+
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="q" type="search" placeholder="Szukaj promocji, sklepu, produktu…" autocomplete="off" aria-label="Szukaj">
+        <kbd>/</kbd>
+      </label>
+
+      <div class="top__meta">
+        <span id="updated" class="updated" title="Czas ostatniego importu">–</span>
+        <button id="refresh" class="btn btn--ghost" hidden title="Pobierz promocje teraz">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Odśwież</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="tabs" aria-label="Widoki">
+      <button class="tab is-active" data-view="all">Wszystkie <b data-count="all"></b></button>
+      <button class="tab" data-view="hot">Gorące <b data-count="hot"></b></button>
+      <button class="tab" data-view="free">Za darmo <b data-count="free"></b></button>
+      <button class="tab" data-view="games">Gry <b data-count="games"></b></button>
+      <button class="tab" data-view="new">Nowe dla Ciebie <b data-count="new"></b></button>
+      <button class="tab" data-view="fav">Ulubione <b data-count="fav"></b></button>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <aside class="filters" id="filters" aria-label="Filtry">
+      <div class="filters__head">
+        <h2>Filtry</h2>
+        <button id="reset" class="link">Wyczyść</button>
+        <button id="closeFilters" class="btn btn--ghost filters__close" aria-label="Zamknij filtry">✕</button>
+      </div>
+
+      <section class="fgroup">
+        <h3>Kategoria</h3>
+        <div id="fCategories" class="chips"></div>
+      </section>
+
+      <section class="fgroup">
+        <h3>Rabat co najmniej <output id="discountOut">0%</output></h3>
+        <input id="fDiscount" type="range" min="0" max="100" step="5" value="0">
+        <p class="hint">Dotyczy promocji z podanym rabatem.</p>
+      </section>
+
+      <section class="fgroup">
+        <h3>Cena do</h3>
+        <div class="price-row">
+          <input id="fMaxPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="bez limitu">
+          <span>zł / $</span>
+        </div>
+      </section>
+
+      <section class="fgroup">
+        <h3>Sklep</h3>
+        <input id="storeSearch" class="mini-search" type="search" placeholder="Filtruj sklepy…">
+        <div id="fStores" class="checks"></div>
+        <button id="moreStores" class="link" hidden>Pokaż wszystkie</button>
+      </section>
+
+      <section class="fgroup">
+        <h3>Źródło</h3>
+        <div id="fSources" class="checks"></div>
+      </section>
+    </aside>
+
+    <section class="results" aria-live="polite">
+      <div class="toolbar">
+        <button id="openFilters" class="btn btn--ghost toolbar__filters">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          Filtry <b id="activeFilters"></b>
+        </button>
+        <p id="summary" class="summary">Ładowanie promocji…</p>
+        <label class="sort">
+          <span>Sortuj</span>
+          <select id="sort">
+            <option value="new">Najnowsze</option>
+            <option value="hot">Najgorętsze</option>
+            <option value="discount">Największy rabat</option>
+            <option value="priceAsc">Najniższa cena</option>
+            <option value="ending">Kończą się wkrótce</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="grid" class="grid"></div>
+      <div id="empty" class="empty" hidden>
+        <p class="empty__big">Nic tu nie ma.</p>
+        <p>Spróbuj poluzować filtry albo wyszukać coś innego.</p>
+        <button class="btn" id="emptyReset">Wyczyść filtry</button>
+      </div>
+      <div id="sentinel" class="sentinel"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="foot__inner">
+      <div>
+        <p class="foot__brand">Rabaton</p>
+        <p>Promocje są pobierane automatycznie z publicznych kanałów RSS i API. Ceny i dostępność sprawdzaj zawsze u sprzedawcy, bo mogą się zmienić w każdej chwili.</p>
+      </div>
+      <div>
+        <h4>Źródła danych</h4>
+        <ul id="sourceStatus" class="sources"></ul>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <div id="backdrop" class="backdrop" hidden></div>
+
+  <template id="cardTpl">
+    <article class="card">
+      <a class="card__media" target="_blank" rel="noopener noreferrer nofollow">
+        <img loading="lazy" decoding="async" alt="">
+        <span class="card__ph" aria-hidden="true"></span>
+        <div class="card__badges"></div>
+      </a>
+      <div class="card__body">
+        <p class="card__meta"><span class="card__store"></span><span class="card__cat"></span></p>
+        <h3 class="card__title"><a target="_blank" rel="noopener noreferrer nofollow"></a></h3>
+        <p class="card__desc"></p>
+        <div class="card__foot">
+          <div class="card__price"></div>
+          <button class="fav" aria-label="Dodaj do ulubionych" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.7C1.3 8.2 3.2 4.5 6.7 4.5c2 0 3.3 1.1 4.1 2.4h2.4c.8-1.3 2.1-2.4 4.1-2.4 3.5 0 5.4 3.7 3.9 6.8C19 15.6 12 20 12 20Z"/></svg>
+          </button>
+        </div>
+        <p class="card__time"></p>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

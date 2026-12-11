@@ -1,0 +1,15 @@
+{
+  "name": "rabaton",
+  "version": "1.0.0",
+  "description": "Rabaton – wszystkie promocje w jednym miejscu, importowane automatycznie z wielu źródeł.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "import": "node scripts/import.mjs",
+    "start": "node scripts/serve.mjs",
+    "dev": "node scripts/serve.mjs --auto-import"
+  }
+}
