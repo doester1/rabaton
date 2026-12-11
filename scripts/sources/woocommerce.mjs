@@ -40,7 +40,8 @@ export default async function woocommerceSource(source, ctx) {
           price,
           oldPrice,
           currency: pr.currency_code || 'PLN',
-          image: p.images?.[0]?.thumbnail || p.images?.[0]?.src || null,
+          // Niektóre sklepy wstawiają ikonę strony albo „placeholder” zamiast zdjęcia – pomijamy je.
+          image: [p.images?.[0]?.thumbnail, p.images?.[0]?.src].find((u) => u && !/favicon|placeholder/i.test(u)) || null,
         })
       );
     }
