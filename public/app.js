@@ -14,6 +14,7 @@ const els = {
   fCategories: $('#fCategories'), fStores: $('#fStores'), fSources: $('#fSources'),
   storeSearch: $('#storeSearch'), moreStores: $('#moreStores'), fDiscount: $('#fDiscount'),
   discountOut: $('#discountOut'), fMaxPrice: $('#fMaxPrice'), reset: $('#reset'),
+  fHasDiscount: $('#fHasDiscount'), fDirect: $('#fDirect'),
   filters: $('#filters'), backdrop: $('#backdrop'), activeFilters: $('#activeFilters'),
   sourceStatus: $('#sourceStatus'), tpl: $('#cardTpl'),
 };
@@ -34,7 +35,7 @@ setTimeout(() => store.set('lastVisit', new Date().toISOString()), 15000);
 // ---------- stan filtrów (synchronizowany z adresem URL) ----------
 const state = {
   view: 'all', q: '', cats: new Set(), stores: new Set(), sources: new Set(),
-  minDiscount: 0, maxPrice: null, sort: 'new',
+  minDiscount: 0, maxPrice: null, sort: 'mix', hasDiscount: false, direct: false,
 };
 
 function readHash() {
@@ -46,7 +47,9 @@ function readHash() {
   state.sources = new Set(p.getAll('src'));
   state.minDiscount = +p.get('d') || 0;
   state.maxPrice = p.get('p') ? +p.get('p') : null;
-  state.sort = p.get('sort') || 'new';
+  state.sort = p.get('sort') || 'mix';
+  state.hasDiscount = p.get('rabat') === '1';
+  state.direct = p.get('sklep') === '1';
 }
 
 function writeHash() {
@@ -58,7 +61,9 @@ function writeHash() {
   state.sources.forEach((s) => p.append('src', s));
   if (state.minDiscount) p.set('d', state.minDiscount);
   if (state.maxPrice != null) p.set('p', state.maxPrice);
-  if (state.sort !== 'new') p.set('sort', state.sort);
+  if (state.sort !== 'mix') p.set('sort', state.sort);
+  if (state.hasDiscount) p.set('rabat', '1');
+  if (state.direct) p.set('sklep', '1');
   const hash = p.toString();
   history.replaceState(null, '', hash ? `#${hash}` : location.pathname + location.search);
 }
@@ -128,9 +133,37 @@ function passes(d, skip) {
   if (skip !== 'cats' && state.cats.size && !state.cats.has(d.category)) return false;
   if (skip !== 'stores' && state.stores.size && !state.stores.has(d.store || '—')) return false;
   if (skip !== 'sources' && state.sources.size && !state.sources.has(d.source)) return false;
+  if (state.hasDiscount && !(d.discount > 0)) return false;
+  if (state.direct && d.direct === false) return false;
   if (state.minDiscount && !((d.discount ?? 0) >= state.minDiscount)) return false;
   if (state.maxPrice != null && !(d.price != null && d.price <= state.maxPrice)) return false;
   return true;
+}
+
+// „Polecane”: przeplata źródła, żeby setki gier ze Steam/GOG nie zasłoniły okazji z innych sklepów.
+// W obrębie źródła: najpierw najgorętsze / największy rabat, potem najnowsze.
+function mixSort(list) {
+  const groups = new Map();
+  for (const d of list) {
+    const g = d.source.startsWith('pepper') ? 'pepper' : d.type === 'free' ? 'free' : d.source;
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(d);
+  }
+  const score = (d) =>
+    (d.discount > 0 ? 600 : 0) + (d.direct !== false ? 1000 : 0) +
+    (d.heat ?? 0) * 2 + (d.discount ?? 0) + (isNew(d) ? 50 : 0) + Math.max(0, 30 - (Date.now() - d._t) / 3600e3);
+  for (const arr of groups.values()) arr.sort((a, b) => score(b) - score(a));
+  const weights = { pepper: 3, free: 1 };
+  const out = [];
+  const order = ['pepper', 'steam', 'free', 'gog'];
+  const rank = (g) => (order.indexOf(g) + 1 || order.length + 1);
+  const lanes = [...groups.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
+  while (out.length < list.length) {
+    for (const [g, arr] of lanes) {
+      for (let i = 0; i < (weights[g] || 1) && arr.length; i++) out.push(arr.shift());
+    }
+  }
+  return out;
 }
 
 const SORTS = {
@@ -153,7 +186,8 @@ function countBy(list, key) {
 // ---------- renderowanie ----------
 function renderAll() {
   const base = baseList().filter(matchesQuery);
-  filtered = base.filter((d) => passes(d)).sort(SORTS[state.sort] || SORTS.new);
+  filtered = base.filter((d) => passes(d));
+  filtered = state.sort === 'mix' ? mixSort(filtered) : filtered.sort(SORTS[state.sort] || SORTS.new);
 
   renderTabs();
   renderCategories(base.filter((d) => passes(d, 'cats')));
@@ -247,7 +281,8 @@ function renderSummary() {
   const strong = document.createElement('strong');
   strong.textContent = n.toLocaleString('pl-PL');
   els.summary.append(strong, ` ${plural(n, 'promocja', 'promocje', 'promocji')}`);
-  const active = state.cats.size + state.stores.size + state.sources.size + (state.minDiscount ? 1 : 0) + (state.maxPrice != null ? 1 : 0);
+  const active = state.cats.size + state.stores.size + state.sources.size + (state.minDiscount ? 1 : 0) + (state.maxPrice != null ? 1 : 0) +
+    (state.hasDiscount ? 1 : 0) + (state.direct ? 1 : 0);
   els.activeFilters.textContent = active || '';
   if (data.generatedAt) {
     els.updated.textContent = `Aktualizacja ${timeAgo(data.generatedAt)}`;
@@ -305,7 +340,7 @@ function card(d, i) {
   const badges = node.querySelector('.card__badges');
   const addBadge = (cls, text) => badges.append(Object.assign(document.createElement('span'), { className: `badge badge--${cls}`, textContent: text }));
   if (d.type === 'free') addBadge('free', 'ZA DARMO');
-  else if (d.discount) addBadge('pct', `−${d.discount}%`);
+  else if (d.discount) addBadge('pct', `${d.discountUpTo ? 'do ' : ''}−${d.discount}%`);
   if (d.heat != null && d.heat >= HOT_MIN) addBadge('hot', `${d.heat}°`);
   if (d._gone) addBadge('end', 'Wygasła');
   else if (isNew(d)) addBadge('new', 'NOWE');
@@ -324,6 +359,47 @@ function card(d, i) {
   }
   if (d.oldPrice && d.oldPrice > (d.price ?? 0)) {
     price.append(Object.assign(document.createElement('span'), { className: 'old', textContent: fmtPrice(d.oldPrice, d.currency) }));
+  }
+
+  // Ile przeceny – zawsze widoczne: kwota i procent, albo informacja, że źródło tego nie podało.
+  const save = node.querySelector('.card__save');
+  if (d.oldPrice > 0 && d.price != null && d.oldPrice > d.price) {
+    const pct = d.discount ?? Math.round((1 - d.price / d.oldPrice) * 100);
+    save.innerHTML = '';
+    save.append('Oszczędzasz ', Object.assign(document.createElement('b'), { textContent: fmtPrice(d.oldPrice - d.price, d.currency) }), ` (−${pct}%)`);
+  } else if (d.discount) {
+    save.innerHTML = '';
+    save.append('Przecena ', Object.assign(document.createElement('b'), { textContent: `${d.discountUpTo ? 'do ' : ''}−${d.discount}%` }));
+  } else if (d.type === 'free') {
+    save.textContent = 'Za darmo (−100%)';
+  } else {
+    save.textContent = 'Rabat: źródło nie podało ceny sprzed obniżki';
+    save.classList.add('is-unknown');
+  }
+
+  const codeBtn = node.querySelector('.card__code');
+  if (d.code) {
+    codeBtn.hidden = false;
+    codeBtn.textContent = `Kod: ${d.code}`;
+    codeBtn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(d.code);
+        toast(`Skopiowano kod ${d.code}`);
+      } catch {
+        toast(`Kod: ${d.code}`);
+      }
+    };
+  }
+
+  const buy = node.querySelector('.card__buy');
+  buy.href = d.url;
+  if (d.direct === false) {
+    buy.textContent = `Zobacz na ${d.via || 'stronie okazji'} ↗`;
+    buy.classList.add('is-via');
+    buy.title = `Bezpośredni link do sklepu nie jest dostępny – ${d.via || 'serwis z okazjami'} pokaże przejście do sklepu`;
+  } else {
+    buy.textContent = d.type === 'free' ? `Odbierz w ${d.store || 'sklepie'} ↗` : `Kup w ${d.store || 'sklepie'} ↗`;
+    try { buy.title = new URL(d.url).hostname.replace(/^www\./, ''); } catch { /* zły adres */ }
   }
 
   const time = node.querySelector('.card__time');
@@ -405,10 +481,12 @@ function syncControls() {
   els.fDiscount.value = state.minDiscount;
   els.discountOut.textContent = `${state.minDiscount}%`;
   els.fMaxPrice.value = state.maxPrice ?? '';
+  els.fHasDiscount.checked = state.hasDiscount;
+  els.fDirect.checked = state.direct;
 }
 
 function resetFilters() {
-  Object.assign(state, { q: '', cats: new Set(), stores: new Set(), sources: new Set(), minDiscount: 0, maxPrice: null });
+  Object.assign(state, { q: '', cats: new Set(), stores: new Set(), sources: new Set(), minDiscount: 0, maxPrice: null, hasDiscount: false, direct: false });
   els.storeSearch.value = '';
   syncControls();
   renderAll();
@@ -430,6 +508,8 @@ els.fMaxPrice.addEventListener('input', debounce(() => {
   renderAll();
 }, 300));
 els.storeSearch.addEventListener('input', debounce(renderAll, 120));
+els.fHasDiscount.addEventListener('change', () => { state.hasDiscount = els.fHasDiscount.checked; renderAll(); });
+els.fDirect.addEventListener('change', () => { state.direct = els.fDirect.checked; renderAll(); });
 els.moreStores.addEventListener('click', () => { showAllStores = true; renderAll(); });
 els.reset.addEventListener('click', resetFilters);
 $('#emptyReset').addEventListener('click', () => { state.view = 'all'; resetFilters(); });

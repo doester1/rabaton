@@ -1,8 +1,12 @@
-import { fetchJson, makeDeal, round, shortHash, toIso } from '../lib/util.mjs';
+﻿import { fetchJson, makeDeal, round, shortHash, toIso } from '../lib/util.mjs';
 
 const API = 'https://www.cheapshark.com/api/1.0';
 
-/** Przecenione gry PC z ~30 sklepów (Steam, GOG, Humble, Fanatical…). Ceny w USD. */
+/**
+ * Przecenione gry PC z ~30 sklepów (Steam, GOG, Humble, Fanatical…). Ceny w USD.
+ * Pośrednik: linki idą przez przekierowanie CheapShark, dlatego źródło jest domyślnie wyłączone
+ * (Steam i GOG mamy bezpośrednio).
+ */
 export default async function cheapsharkSource(source, ctx) {
   const pageSize = Math.min(source.pageSize || 60, 60);
   const [stores, deals] = await Promise.all([
@@ -26,6 +30,8 @@ export default async function cheapsharkSource(source, ctx) {
           d.metacriticScore && d.metacriticScore !== '0' ? `Metacritic: ${d.metacriticScore}` : '',
         ].filter(Boolean).join(' · '),
         url: `https://www.cheapshark.com/redirect?dealID=${d.dealID}`,
+        direct: false, // CheapShark prosi o używanie swojego przekierowania
+        via: 'CheapShark',
         store: storeNames[d.storeID] || 'Sklep z grami',
         category: 'Gry',
         price: round(price),

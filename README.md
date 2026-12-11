@@ -26,14 +26,22 @@ Port zmienisz zmienną `PORT`, np. `$env:PORT=8080; npm start`.
 
 Skonfigurowane w [`sources.config.json`](sources.config.json):
 
-| Źródło | Co daje |
-|---|---|
-| Pepper.pl – gorące i nowe (RSS) | okazje ze wszystkich polskich sklepów: elektronika, moda, dom, spożywcze, podróże… |
-| Epic Games Store (API) | gry rozdawane obecnie za darmo |
-| GamerPower (API) | darmowe gry, DLC i przedmioty na PC, konsole i telefony |
-| CheapShark (API) | przecenione gry PC z ok. 30 sklepów (ceny w USD) |
+| Źródło | Co daje | Link | Rabat |
+|---|---|---|---|
+| Steam (oficjalne Web API) | przecenione gry, ceny w zł, data końca promocji | prosto do sklepu | zawsze |
+| GOG.com (katalog sklepu) | przecenione gry, ceny w zł | prosto do sklepu | zawsze |
+| Epic Games Store (API) | gry rozdawane obecnie za darmo | prosto do sklepu | −100% |
+| GamerPower (API) | darmowe gry, DLC i przedmioty (Steam, Epic, GOG, Prime, konsole) | rozwijany do sklepu | −100% |
+| Pepper.pl – gorące i nowe (RSS) | okazje ze wszystkich polskich sklepów: elektronika, moda, dom, spożywcze… | do sklepu, gdy da się go ustalić | gdy podany |
+| CheapShark (wyłączone) | gry PC z ~30 sklepów, ceny w USD | przez pośrednika | zawsze |
 
-Wszystkie są publicznymi kanałami RSS lub API przeznaczonymi do pobierania automatycznego. Każda karta linkuje do oryginału.
+### Bezpośrednie linki i rabaty
+
+- **Linki:** przyciski „Kup w …” prowadzą prosto do sklepu, bez stron pośrednich. Z linków usuwane są parametry śledzące i afiliacyjne (`utm_*`, `tag`, `ref`…). Pepper nie udostępnia linków do sklepów (jego przekierowania `/visit/` są zablokowane dla automatów w `robots.txt`), więc importer szuka linku do tego samego sklepu w opisie okazji. Gdy go nie ma, przycisk uczciwie mówi „Zobacz na Pepper”.
+- **Rabat:** jest liczony z ceny i ceny sprzed obniżki, gdy obie są znane. Dla okazji z Peppera importer bierze cenę sprzed obniżki ze strony okazji i z opisu (np. „498 zł zamiast 779 zł”, „najniższa cena z 30 dni…”), a do tego kod rabatowy, jeśli jest. Gdy źródło nie podało ceny sprzed obniżki, karta mówi to wprost, zamiast zgadywać.
+- Filtry **„Tylko z podanym rabatem”** i **„Tylko linki prosto do sklepu”** ukrywają resztę.
+
+Strony okazji na Pepperze są pobierane tylko dla nowych okazji (maks. 40 na import, z przerwami), a wynik jest zapamiętywany.
 
 ### Dodanie nowego źródła
 

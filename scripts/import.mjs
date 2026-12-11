@@ -10,6 +10,8 @@ import rss from './sources/rss.mjs';
 import cheapshark from './sources/cheapshark.mjs';
 import epic from './sources/epic.mjs';
 import gamerpower from './sources/gamerpower.mjs';
+import steam from './sources/steam.mjs';
+import gog from './sources/gog.mjs';
 import { setUserAgent } from './lib/util.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,7 +22,7 @@ export const PUBLIC_DATA = join(ROOT, 'public', 'data', 'deals.json');
 export const LOCAL_DATA = join(ROOT, '.data', 'deals.json');
 export const OUTPUT_PATH = process.argv.includes('--publish') ? PUBLIC_DATA : LOCAL_DATA;
 
-const ADAPTERS = { rss, cheapshark, epic, gamerpower };
+const ADAPTERS = { rss, cheapshark, epic, gamerpower, steam, gog };
 const DAY = 24 * 60 * 60 * 1000;
 
 export async function loadConfig() {
@@ -53,6 +55,7 @@ export async function runImport({ log = console.log } = {}) {
     prevBySource.get(d.source).push(d);
   }
   const prevStatus = Object.fromEntries((previous.sources || []).map((s) => [s.id, s]));
+  const prevById = new Map((previous.deals || []).map((d) => [d.id, d]));
   const prevFirstSeen = new Map((previous.deals || []).map((d) => [d.id, d.firstSeenAt]));
 
   const enabled = config.sources.filter((s) => s.enabled !== false);
@@ -64,7 +67,7 @@ export async function runImport({ log = console.log } = {}) {
       const adapter = ADAPTERS[source.type];
       try {
         if (!adapter) throw new Error(`Nieznany typ źródła: ${source.type}`);
-        const deals = (await adapter(source, { timeoutMs: settings.timeoutMs })).filter(isValidDeal);
+        const deals = (await adapter(source, { timeoutMs: settings.timeoutMs, previous: prevById })).filter(isValidDeal);
         log(`  ✓ ${source.name.padEnd(28)} ${String(deals.length).padStart(4)} promocji  (${Date.now() - t0} ms)`);
         return { source, deals, ok: true, ms: Date.now() - t0 };
       } catch (err) {
@@ -127,7 +130,12 @@ export async function runImport({ log = console.log } = {}) {
     .filter((d) => d.lastSeenAt === nowIso || now - Date.parse(d.publishedAt || d.firstSeenAt) < maxAge)
     .sort((a, b) => Date.parse(b.publishedAt || b.firstSeenAt) - Date.parse(a.publishedAt || a.firstSeenAt))
     .filter((d) => {
-      const key = d.url.replace(/#.*$/, '').replace(/\/$/, '').toLowerCase();
+      // Ta sama gra z dwóch źródeł (np. Epic i GamerPower) różni się tylko segmentem języka w adresie.
+      const key = d.url
+        .replace(/#.*$/, '')
+        .replace(/\/(pl|pl-pl|en|en-us|en-gb)(?=\/)/i, '')
+        .replace(/\/$/, '')
+        .toLowerCase();
       if (seenUrls.has(key)) return false;
       seenUrls.add(key);
       return true;

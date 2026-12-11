@@ -1,13 +1,17 @@
-import { fetchJson, makeDeal, parsePrice, stripHtml, toIso } from '../lib/util.mjs';
+import { cleanUrl, fetchJson, makeDeal, parsePrice, resolveRedirect, stripHtml, toIso } from '../lib/util.mjs';
 
-/** Darmowe gry, DLC i przedmioty (Steam, Epic, GOG, Prime Gaming, konsole…). */
+/**
+ * Darmowe gry, DLC i przedmioty (Steam, Epic, GOG, Prime Gaming, konsole…).
+ * Link GamerPower to przekierowanie – rozwijamy je do adresu w sklepie (z pamięcią podręczną).
+ * Dane: GamerPower.com (wymagane podanie źródła – jest w stopce strony).
+ */
 export default async function gamerpowerSource(source, ctx) {
   const list = await fetchJson('https://www.gamerpower.com/api/giveaways?sort-by=date', { timeoutMs: ctx.timeoutMs });
   if (!Array.isArray(list)) throw new Error('Nieoczekiwany format odpowiedzi GamerPower');
 
   const typeLabel = { Game: 'gra', DLC: 'DLC', 'Early Access': 'wczesny dostęp', Other: 'dodatek' };
 
-  return list
+  const deals = list
     .filter((g) => !g.status || g.status === 'Active')
     .slice(0, source.limit || 80)
     .map((g) => {
@@ -25,6 +29,8 @@ export default async function gamerpowerSource(source, ctx) {
           .filter(Boolean)
           .join(' · '),
         url: g.open_giveaway_url || g.gamerpower_url,
+        direct: false,
+        via: 'GamerPower',
         store: platform || 'GamerPower',
         category: 'Gry',
         type: 'free',
@@ -37,4 +43,32 @@ export default async function gamerpowerSource(source, ctx) {
         expiresAt: g.end_date && g.end_date !== 'N/A' ? toIso(g.end_date.replace(' ', 'T') + 'Z') : null,
       });
     });
+
+  // Rozwiń przekierowania równolegle, po kilka naraz; znane adresy bierz z poprzedniego importu.
+  const queue = deals.filter((d) => {
+    const prev = ctx.previous?.get(d.id);
+    if (prev?.direct && prev.url) {
+      d.url = prev.url;
+      d.direct = true;
+      d.via = undefined;
+      return false;
+    }
+    return true;
+  });
+  const workers = Array.from({ length: 6 }, async () => {
+    for (let d = queue.shift(); d; d = queue.shift()) {
+      try {
+        const target = await resolveRedirect(d.url, { timeoutMs: 8000 });
+        if (target && !/gamerpower\.com/i.test(new URL(target).hostname)) {
+          d.url = cleanUrl(target);
+          d.direct = true;
+          d.via = undefined;
+        }
+      } catch {
+        // zostaje link GamerPower
+      }
+    }
+  });
+  await Promise.all(workers);
+  return deals;
 }

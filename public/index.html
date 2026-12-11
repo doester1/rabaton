@@ -59,9 +59,15 @@
       </section>
 
       <section class="fgroup">
+        <h3>Pokaż</h3>
+        <label class="switch"><input id="fHasDiscount" type="checkbox"><span>Tylko z podanym rabatem</span></label>
+        <label class="switch"><input id="fDirect" type="checkbox"><span>Tylko linki prosto do sklepu</span></label>
+      </section>
+
+      <section class="fgroup">
         <h3>Rabat co najmniej <output id="discountOut">0%</output></h3>
         <input id="fDiscount" type="range" min="0" max="100" step="5" value="0">
-        <p class="hint">Dotyczy promocji z podanym rabatem.</p>
+        <p class="hint">Ukrywa promocje bez podanego rabatu.</p>
       </section>
 
       <section class="fgroup">
@@ -95,6 +101,7 @@
         <label class="sort">
           <span>Sortuj</span>
           <select id="sort">
+            <option value="mix">Polecane</option>
             <option value="new">Najnowsze</option>
             <option value="hot">Najgorętsze</option>
             <option value="discount">Największy rabat</option>
@@ -118,7 +125,8 @@
     <div class="foot__inner">
       <div>
         <p class="foot__brand">Rabaton</p>
-        <p>Promocje są pobierane automatycznie z publicznych kanałów RSS i API. Ceny i dostępność sprawdzaj zawsze u sprzedawcy, bo mogą się zmienić w każdej chwili.</p>
+        <p>Promocje są pobierane automatycznie z publicznych kanałów RSS i API sklepów. Ceny i dostępność sprawdzaj zawsze u sprzedawcy, bo mogą się zmienić w każdej chwili.</p>
+        <p>Dane o darmowych grach: <a href="https://www.gamerpower.com" target="_blank" rel="noopener">GamerPower.com</a>. Okazje społeczności: <a href="https://www.pepper.pl" target="_blank" rel="noopener">Pepper.pl</a>.</p>
       </div>
       <div>
         <h4>Źródła danych</h4>
@@ -147,6 +155,9 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.7C1.3 8.2 3.2 4.5 6.7 4.5c2 0 3.3 1.1 4.1 2.4h2.4c.8-1.3 2.1-2.4 4.1-2.4 3.5 0 5.4 3.7 3.9 6.8C19 15.6 12 20 12 20Z"/></svg>
           </button>
         </div>
+        <p class="card__save"></p>
+        <button class="card__code" hidden title="Kliknij, aby skopiować kod"></button>
+        <a class="card__buy" target="_blank" rel="noopener noreferrer nofollow"></a>
         <p class="card__time"></p>
       </div>
     </article>

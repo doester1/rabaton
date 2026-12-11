@@ -52,6 +52,30 @@ export async function fetchJson(url, opts) {
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Podąża za przekierowaniami HTTP (bez pobierania stron) i zwraca docelowy adres. */
+export async function resolveRedirect(url, { timeoutMs = 10000, maxHops = 5 } = {}) {
+  let current = url;
+  for (let hop = 0; hop < maxHops; hop++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(current, {
+        method: 'GET',
+        redirect: 'manual',
+        signal: ctrl.signal,
+        headers: { 'User-Agent': USER_AGENT },
+      });
+      res.body?.cancel().catch(() => {});
+      const loc = res.headers.get('location');
+      if (res.status < 300 || res.status >= 400 || !loc) return current;
+      current = new URL(loc, current).toString();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return current;
+}
+
 export function shortHash(str) {
   return createHash('sha1').update(String(str)).digest('hex').slice(0, 12);
 }
@@ -108,6 +132,61 @@ export function round(n, digits = 2) {
   return Math.round(n * f) / f;
 }
 
+const TRACKING_PARAMS = /^(utm_\w+|gclid|fbclid|msclkid|yclid|ref|ref_|tag|aff\w*|affiliate\w*|partner\w*|clickid|click_id|irclickid|cjevent|awc|wt_mc|mc_cid|mc_eid|_ga|psc|linkCode|linkId|camp|creative|creativeASIN)$/i;
+
+/** Usuwa parametry śledzące i afiliacyjne z linku do sklepu. */
+export function cleanUrl(url) {
+  try {
+    const u = new URL(url);
+    for (const key of [...u.searchParams.keys()]) if (TRACKING_PARAMS.test(key)) u.searchParams.delete(key);
+    u.hash = '';
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
+const NUM = String.raw`(\d{1,3}(?:[  ]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)`;
+const CUR = String.raw`\s*(?:zł|pln)(?![\p{L}])`;
+
+/**
+ * Szuka w tekście informacji o przecenie:
+ * „-30%”, „30% taniej”, „rabat do 85%”, „zamiast 779 zł”, „najniższa cena z 30 dni … 5 839 zł”.
+ */
+export function discountFromText(text = '') {
+  const t = text.replace(/\s+/g, ' ');
+  const out = {};
+  const P = String.raw`(?<![\d.,])(\d{1,2}(?:[.,]\d{1,2})?)\s?%`;
+  const pct =
+    t.match(new RegExp(String.raw`(do\s*)?[-−–]\s?${P}`, 'i')) ||
+    t.match(new RegExp(String.raw`(do\s*)?${P}\s*(?:taniej|rabatu|zniżki|mniej|off)`, 'i')) ||
+    t.match(new RegExp(String.raw`(?:rabat\w*|zniżk\w*|obniżk\w*|promocj\w*)\s+(do\s*)?(?:[-−–]\s?)?${P}`, 'i'));
+  if (pct) {
+    out.discount = Math.round(parseFloat(pct[2].replace(',', '.')));
+    if (pct[1]) out.discountUpTo = true;
+  }
+  // „498 zł zamiast 779 zł” – zapamiętaj też cenę, której dotyczy, żeby nie przypisać rabatu innemu produktowi.
+  const pair = t.match(new RegExp(String.raw`${NUM}${CUR}\s*(?:\([^)]{0,20}\)\s*)?(?:zamiast|\(?było|\(?wcześniej)\s*${NUM}${CUR}`, 'iu'));
+  if (pair) {
+    const n = parsePrice(`${pair[1]} zł`);
+    const o = parsePrice(`${pair[2]} zł`);
+    if (n && o) return { ...out, price: n.value, oldPrice: o.value, paired: true };
+  }
+  const old =
+    t.match(new RegExp(String.raw`(?:zamiast|poprzednio|wcześniej|było|cena regularna:?|cena katalogowa:?|przed obniżką:?)\s*(?:z\s*)?${NUM}${CUR}`, 'iu')) ||
+    t.match(new RegExp(String.raw`najniższ\w* cen\w*[^.]{0,70}?${NUM}${CUR}`, 'iu')) ||
+    t.match(new RegExp(String.raw`${NUM}${CUR}\s*(?:→|->|⇒)\s*${NUM}${CUR}`, 'iu'));
+  if (old) {
+    const v = parsePrice(`${old[1]} zł`);
+    if (v) out.oldPrice = v.value;
+    if (old[2]) {
+      const n = parsePrice(`${old[2]} zł`);
+      if (n) out.price = n.value;
+    }
+  }
+  return out;
+}
+
 /** Wspólny kształt jednej promocji. */
 export function makeDeal(fields) {
   const deal = {
@@ -123,14 +202,30 @@ export function makeDeal(fields) {
     oldPrice: fields.oldPrice ?? null,
     currency: fields.currency || 'PLN',
     discount: fields.discount ?? null,
+    discountUpTo: fields.discountUpTo || undefined,
+    code: fields.code || undefined,
+    direct: fields.direct !== false, // false = link prowadzi do serwisu z okazjami, nie do sklepu
+    via: fields.via || undefined, // nazwa pośrednika, gdy direct=false
     image: fields.image || null,
     heat: fields.heat ?? null,
     publishedAt: fields.publishedAt || null,
     expiresAt: fields.expiresAt || null,
   };
-  if (deal.discount == null && deal.price != null && deal.oldPrice > 0 && deal.oldPrice > deal.price) {
-    deal.discount = Math.round((1 - deal.price / deal.oldPrice) * 100);
+  return recomputeDiscount(deal);
+}
+
+/** Wylicza rabat z ceny i ceny „przed”; odrzuca niespójne dane. */
+export function recomputeDiscount(deal) {
+  if (!(deal.oldPrice > (deal.price ?? -1))) deal.oldPrice = null; // „stara” cena niższa od nowej to błąd danych
+  if (deal.price != null && deal.oldPrice > 0) {
+    const computed = Math.round((1 - deal.price / deal.oldPrice) * 100);
+    if (computed > 0) {
+      // Znamy obie ceny – wyliczony rabat jest pewniejszy niż procent z tytułu.
+      deal.discount = computed;
+      deal.discountUpTo = undefined;
+    }
   }
+  if (deal.discount != null && !(deal.discount > 0 && deal.discount <= 100)) deal.discount = null;
   if (deal.price === 0) deal.type = 'free';
   return deal;
 }

@@ -1,7 +1,7 @@
 {
-  "$comment": "Lista źródeł promocji. Typy: rss (dowolny kanał RSS/Atom), cheapshark, epic, gamerpower. Ustaw enabled:false, żeby wyłączyć źródło. retainDays = ile dni trzymać okazje, które zniknęły już z kanału (0 = tylko bieżące).",
+  "$comment": "Lista źródeł promocji. Typy: rss (dowolny kanał RSS/Atom), steam, gog, epic, gamerpower, cheapshark. Ustaw enabled:false, żeby wyłączyć źródło. retainDays = ile dni trzymać okazje, które zniknęły już ze źródła (0 = tylko bieżące).",
   "settings": {
-    "maxDeals": 1500,
+    "maxDeals": 2000,
     "maxAgeDays": 10,
     "timeoutMs": 20000,
     "autoImportMinutes": 30,
@@ -13,6 +13,9 @@
       "name": "Pepper – gorące",
       "type": "rss",
       "url": "https://www.pepper.pl/rss/hot",
+      "idPrefix": "pepper",
+      "via": "Pepper",
+      "pepperDetails": true,
       "retainDays": 5,
       "enabled": true
     },
@@ -21,7 +24,27 @@
       "name": "Pepper – nowe",
       "type": "rss",
       "url": "https://www.pepper.pl/rss/nowe",
+      "idPrefix": "pepper",
+      "via": "Pepper",
+      "pepperDetails": true,
       "retainDays": 3,
+      "enabled": true
+    },
+    {
+      "id": "steam",
+      "name": "Steam – promocje",
+      "type": "steam",
+      "limit": 200,
+      "minDiscount": 20,
+      "retainDays": 0,
+      "enabled": true
+    },
+    {
+      "id": "gog",
+      "name": "GOG.com – promocje",
+      "type": "gog",
+      "limit": 150,
+      "retainDays": 0,
       "enabled": true
     },
     {
@@ -43,12 +66,12 @@
     },
     {
       "id": "cheapshark",
-      "name": "CheapShark – gry PC",
+      "name": "CheapShark – gry PC (pośrednik)",
       "type": "cheapshark",
       "pageSize": 60,
       "minSavings": 50,
       "retainDays": 0,
-      "enabled": true
+      "enabled": false
     }
   ]
 }
