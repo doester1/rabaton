@@ -11,6 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <!-- Weryfikacja strony w AdSense: odkomentuj i wpisz swój identyfikator wydawcy. -->
+  <!-- <meta name="google-adsense-account" content="ca-pub-XXXXXXXXXXXXXXXX"> -->
 </head>
 <body>
   <header class="top">
@@ -89,6 +91,8 @@
         <h3>Źródło</h3>
         <div id="fSources" class="checks"></div>
       </section>
+
+      <div id="adSidebar" hidden></div>
     </aside>
 
     <section class="results" aria-live="polite">
@@ -111,6 +115,7 @@
         </label>
       </div>
 
+      <div id="adTop" hidden></div>
       <div id="grid" class="grid"></div>
       <div id="empty" class="empty" hidden>
         <p class="empty__big">Nic tu nie ma.</p>
@@ -126,7 +131,9 @@
       <div>
         <p class="foot__brand">Rabaton</p>
         <p>Promocje są pobierane automatycznie z publicznych kanałów RSS i API sklepów. Ceny i dostępność sprawdzaj zawsze u sprzedawcy, bo mogą się zmienić w każdej chwili.</p>
+        <p>Część linków do sklepów to linki partnerskie (oznaczone pod przyciskiem): jeśli coś kupisz, możemy dostać prowizję, a cena dla Ciebie się nie zmienia. Strona może wyświetlać reklamy Google AdSense.</p>
         <p>Dane o darmowych grach: <a href="https://www.gamerpower.com" target="_blank" rel="noopener">GamerPower.com</a>. Okazje społeczności: <a href="https://www.pepper.pl" target="_blank" rel="noopener">Pepper.pl</a>.</p>
+        <p><a href="privacy.html">Polityka prywatności i cookies</a></p>
       </div>
       <div>
         <h4>Źródła danych</h4>
@@ -163,6 +170,7 @@
     </article>
   </template>
 
+  <script src="site-config.js"></script>
   <script src="app.js" type="module"></script>
 </body>
 </html>

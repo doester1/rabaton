@@ -1,6 +1,23 @@
 // Rabaton – frontend. Czyta data/deals.json wygenerowany przez scripts/import.mjs.
 
+const CONFIG = window.RABATON_CONFIG || {};
 const DATA_URL = 'data/deals.json';
+
+// ---------- linki afiliacyjne ----------
+const AFF_RULES = (CONFIG.affiliate?.rules || []).filter((r) => r.match && (r.template || (r.param && r.value)));
+
+/** Zwraca link afiliacyjny dla adresu sklepu albo null, gdy żadna reguła nie pasuje. */
+function affiliateUrl(url) {
+  if (!AFF_RULES.length) return null;
+  let u;
+  try { u = new URL(url); } catch { return null; }
+  const host = u.hostname.toLowerCase();
+  const rule = AFF_RULES.find((r) => host === r.match || host.endsWith(`.${r.match}`));
+  if (!rule) return null;
+  if (rule.template) return rule.template.replace('{url}', encodeURIComponent(url)).replace('{rawUrl}', url);
+  u.searchParams.set(rule.param, rule.value);
+  return u.toString();
+}
 const PAGE = 48;
 const POLL_MS = 5 * 60 * 1000;
 const HOT_MIN = 100;
@@ -215,6 +232,7 @@ function renderAll() {
 
   els.grid.replaceChildren();
   rendered = 0;
+  feedAds = 0;
   renderMore();
   els.empty.hidden = filtered.length > 0;
   writeHash();
@@ -223,9 +241,71 @@ function renderAll() {
 function renderMore() {
   const frag = document.createDocumentFragment();
   const slice = filtered.slice(rendered, rendered + PAGE);
-  slice.forEach((d, i) => frag.appendChild(card(d, i)));
+  const ads = [];
+  slice.forEach((d, i) => {
+    frag.appendChild(card(d, i));
+    const n = rendered + i + 1;
+    if (ADS.feedSlot && n % ADS.every === 0 && feedAds < ADS.max && n < filtered.length) {
+      const cell = adUnit(ADS.feedSlot, 'ad--feed');
+      frag.appendChild(cell);
+      ads.push(cell);
+      feedAds++;
+    }
+  });
   rendered += slice.length;
   els.grid.appendChild(frag);
+  ads.forEach(pushAd);
+}
+
+// ---------- reklamy AdSense ----------
+const ADS = {
+  client: CONFIG.adsense?.client || '',
+  feedSlot: CONFIG.adsense?.client ? CONFIG.adsense?.slots?.feed || '' : '',
+  every: Math.max(4, CONFIG.adsense?.feedEvery || 12),
+  max: CONFIG.adsense?.feedMax ?? 6,
+};
+let feedAds = 0;
+
+function loadAdSense() {
+  if (!ADS.client) return;
+  const s = document.createElement('script');
+  s.async = true;
+  s.crossOrigin = 'anonymous';
+  s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(ADS.client)}`;
+  document.head.appendChild(s);
+}
+
+function adUnit(slot, cls) {
+  const box = document.createElement('div');
+  box.className = `ad ${cls}`;
+  box.append(Object.assign(document.createElement('span'), { className: 'ad__label', textContent: 'Reklama' }));
+  const ins = document.createElement('ins');
+  ins.className = 'adsbygoogle';
+  ins.style.display = 'block';
+  ins.dataset.adClient = ADS.client;
+  ins.dataset.adSlot = slot;
+  ins.dataset.adFormat = 'auto';
+  ins.dataset.fullWidthResponsive = 'true';
+  box.append(ins);
+  return box;
+}
+
+function pushAd() {
+  try {
+    (window.adsbygoogle = window.adsbygoogle || []).push({});
+  } catch { /* blokada reklam albo brak zgody – strona działa dalej */ }
+}
+
+function setupStaticAds() {
+  if (!ADS.client) return;
+  const { top, sidebar } = CONFIG.adsense.slots || {};
+  for (const [slot, id, cls] of [[top, 'adTop', 'ad--top'], [sidebar, 'adSidebar', 'ad--sidebar']]) {
+    const host = document.getElementById(id);
+    if (!slot || !host) continue;
+    host.replaceChildren(adUnit(slot, cls));
+    host.hidden = false;
+    pushAd();
+  }
 }
 
 function renderTabs() {
@@ -411,6 +491,16 @@ function card(d, i) {
 
   const buy = node.querySelector('.card__buy');
   buy.href = d.url;
+  const aff = d.direct !== false ? affiliateUrl(d.url) : null;
+  if (aff) {
+    // Link partnerski: oznaczony dla wyszukiwarek (rel=sponsored) i dla użytkownika (dopisek pod przyciskiem).
+    for (const a of [buy, media, titleLink]) {
+      a.href = aff;
+      a.rel = 'sponsored noopener noreferrer';
+    }
+    const note = Object.assign(document.createElement('p'), { className: 'card__aff', textContent: 'Link partnerski – możemy dostać prowizję, cena się nie zmienia' });
+    buy.after(note);
+  }
   if (d.direct === false) {
     buy.textContent = `Zobacz na ${d.via || 'stronie okazji'} ↗`;
     buy.classList.add('is-via');
@@ -600,6 +690,8 @@ async function setupRefreshButton() {
 
 // ---------- start ----------
 (async function init() {
+  loadAdSense();
+  setupStaticAds();
   readHash();
   syncControls();
   els.grid.replaceChildren(...Array.from({ length: 8 }, () => Object.assign(document.createElement('div'), { className: 'skeleton' })));

@@ -102,6 +102,34 @@ Strona będzie pod `https://<twoj-login>.github.io/<repo>/`. Częstotliwość zm
 
 Na hostingu statycznym przycisk „Odśwież” się nie pokazuje (nie ma tam API), ale strona sama sprawdza nowe dane co 5 minut.
 
+## Zarabianie: linki partnerskie i reklamy AdSense
+
+Wszystko ustawiasz w jednym pliku: [`public/site-config.js`](public/site-config.js). Puste pole oznacza, że funkcja jest wyłączona. Po zmianie wystarczy `git push`, importu nie trzeba powtarzać.
+
+### Linki partnerskie (afiliacja)
+
+1. Załóż konto w programie partnerskim sklepu albo w sieci afiliacyjnej. W Polsce popularne są: **Awin**, **Convertiser**, **TradeDoubler**, **Webepartners**, **CJ**, **Amazon Associates** (amazon.pl), **AliExpress Portals**, **GOG Partner**.
+2. Po akceptacji wpisz dane do `affiliate.rules`:
+   - Amazon i podobne, z parametrem w adresie: `{ match: 'amazon.pl', param: 'tag', value: 'twojtag-21' }`
+   - Sieć afiliacyjna, przez link przekierowujący: `{ match: 'sklep.pl', template: 'https://www.awin1.com/cread.php?awinmid=ID_SKLEPU&awinaffid=TWOJE_ID&ued={url}' }` (`{url}` zastąpi się adresem produktu)
+3. Pasujące linki „Kup w …” na stronie same staną się partnerskie. Dostaną `rel="sponsored"` (wymóg Google) i dopisek „Link partnerski” (wymóg prawa konsumenckiego i UOKiK).
+
+Linki do Peppera, GamerPower i innych pośredników nie są zmieniane, bo prowizja i tak nie byłaby Twoja.
+
+### Reklamy Google AdSense
+
+1. **Własna domena.** AdSense nie przyjmie strony na `github.io`, bo nie da się tam wstawić `ads.txt` w katalogu głównym domeny. Kup domenę (np. `rabaton.pl`, ok. 10–50 zł/rok), a w repozytorium ustaw ją w **Settings → Pages → Custom domain** i zaznacz *Enforce HTTPS*. Gdy domena jest w głównym katalogu, `public/ads.txt` trafi pod `https://twojadomena.pl/ads.txt`.
+2. Zarejestruj stronę na [adsense.google.com](https://adsense.google.com) i dodaj witrynę.
+3. Weryfikacja: w `public/index.html` odkomentuj `<meta name="google-adsense-account" ...>` i wpisz swój `ca-pub-…`. W `public/ads.txt` odkomentuj linię `google.com, pub-…` i wpisz swój numer.
+4. W `site-config.js` wpisz `adsense.client` (`ca-pub-…`) i wypchnij zmiany. Skrypt AdSense załaduje się wtedy na stronie i Google może ją sprawdzić. Akceptacja zwykle trwa od kilku dni do kilku tygodni.
+5. **Zgoda RODO:** w AdSense → *Prywatność i wiadomości* → *Europejskie przepisy* utwórz i opublikuj komunikat o zgodzie. Bez niego w UE wyświetlą się najwyżej reklamy ograniczone, a nawet żadne. Kodu dodawać nie trzeba, bo AdSense pokaże okno samo.
+6. Po akceptacji utwórz bloki reklamowe (najlepiej *Displayowe, elastyczne*) i wpisz ich numery `data-ad-slot` do `adsense.slots`:
+   - `top`: baner nad listą promocji,
+   - `feed`: reklama między kartami (co `feedEvery` kart, najwyżej `feedMax` na stronie),
+   - `sidebar`: pod filtrami, tylko na komputerze.
+
+Polityka prywatności z informacją o cookies, reklamach i afiliacji jest w [`public/privacy.html`](public/privacy.html). W `site-config.js` warto wpisać `contact`, czyli adres do kontaktu w sprawach strony, bo AdSense tego wymaga.
+
 ## Struktura
 
 ```

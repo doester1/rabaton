@@ -1,0 +1,6 @@
+# ads.txt – lista firm uprawnionych do sprzedaży reklam na tej stronie.
+# Po akceptacji w AdSense zamień poniższą linię na swoją (pub-... z panelu AdSense) i usuń znak # na początku.
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+#
+# Uwaga: Google czyta ten plik tylko z głównego katalogu domeny (np. https://rabaton.pl/ads.txt),
+# dlatego do AdSense potrzebna jest własna domena – szczegóły w README.

@@ -418,6 +418,16 @@ input[type=range] { width: 100%; accent-color: var(--hot); }
 .card__buy.is-via:hover { border-color: var(--ink); background: transparent; color: var(--ink); }
 .card__time { margin: 0; font-size: 12px; color: var(--ink-3); }
 
+.card__aff { margin: -2px 0 0; font-size: 11px; color: var(--ink-3); text-align: center; }
+
+/* ---------- reklamy ---------- */
+.ad { position: relative; min-height: 100px; border: 1px dashed var(--line); border-radius: var(--radius); padding: 22px 8px 8px; background: var(--card); overflow: hidden; }
+.ad__label { position: absolute; top: 5px; left: 10px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.ad--feed { grid-column: 1 / -1; }
+.ad--top { margin-bottom: 18px; }
+.ad--sidebar { margin-top: 16px; min-height: 250px; }
+@media (max-width: 980px) { #adSidebar { display: none !important; } }
+
 .switch { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 8px; font-size: 14px; cursor: pointer; }
 .switch:hover { background: var(--paper-2); }
 .switch input { accent-color: var(--hot); width: 16px; height: 16px; margin: 0; }
