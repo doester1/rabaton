@@ -16,7 +16,9 @@ Otwórz http://localhost:5173. Serwer od razu pobiera promocje i potem robi to a
 |---|---|
 | `npm run dev` | strona + automatyczny import co `autoImportMinutes` minut |
 | `npm start` | sama strona (bez automatycznego importu, przycisk „Odśwież” działa) |
-| `npm run import` | jednorazowy import do `public/data/deals.json` |
+| `npm run import` | jednorazowy import do `.data/deals.json` (lokalna kopia, poza gitem) |
+
+Lokalne importy zapisują dane w `.data/`, a lokalny serwer pokazuje je zamiast opublikowanych. Plik `public/data/deals.json` w repozytorium aktualizuje tylko GitHub Actions, więc `git pull` nie powoduje konfliktów. Ręcznie zapiszesz go przez `node scripts/import.mjs --publish`.
 
 Port zmienisz zmienną `PORT`, np. `$env:PORT=8080; npm start`.
 

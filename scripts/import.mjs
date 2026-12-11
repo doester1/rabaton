@@ -13,7 +13,11 @@ import gamerpower from './sources/gamerpower.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG_PATH = join(ROOT, 'sources.config.json');
-export const OUTPUT_PATH = join(ROOT, 'public', 'data', 'deals.json');
+// Opublikowane dane (commitowane przez GitHub Actions) i lokalna kopia robocza.
+// Lokalny import nie rusza pliku w repozytorium, więc `git pull` nie ma konfliktów.
+export const PUBLIC_DATA = join(ROOT, 'public', 'data', 'deals.json');
+export const LOCAL_DATA = join(ROOT, '.data', 'deals.json');
+export const OUTPUT_PATH = process.env.CI || process.argv.includes('--publish') ? PUBLIC_DATA : LOCAL_DATA;
 
 const ADAPTERS = { rss, cheapshark, epic, gamerpower };
 const DAY = 24 * 60 * 60 * 1000;
@@ -23,11 +27,13 @@ export async function loadConfig() {
 }
 
 async function loadPrevious() {
-  try {
-    return JSON.parse(await readFile(OUTPUT_PATH, 'utf8'));
-  } catch {
-    return { deals: [], sources: [] };
+  // Lokalnie przy pierwszym imporcie zacznij od opublikowanych danych.
+  for (const path of new Set([OUTPUT_PATH, PUBLIC_DATA])) {
+    try {
+      return JSON.parse(await readFile(path, 'utf8'));
+    } catch { /* brak pliku – spróbuj następnego */ }
   }
+  return { deals: [], sources: [] };
 }
 
 function isValidDeal(d) {

@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadConfig, runImport } from './import.mjs';
+import { LOCAL_DATA, loadConfig, runImport } from './import.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = join(ROOT, 'public');
@@ -74,8 +74,15 @@ const server = createServer(async (req, res) => {
 
   let rel = decodeURIComponent(url.pathname);
   if (rel.endsWith('/')) rel += 'index.html';
-  const file = normalize(join(PUBLIC, rel));
+  let file = normalize(join(PUBLIC, rel));
   if (!file.startsWith(PUBLIC + sep)) return send(res, 403, 'Forbidden', 'text/plain');
+  // Lokalne dane z importu mają pierwszeństwo przed opublikowanymi.
+  if (rel === '/data/deals.json') {
+    try {
+      await stat(LOCAL_DATA);
+      file = LOCAL_DATA;
+    } catch { /* brak lokalnego importu – serwuj opublikowane */ }
+  }
 
   try {
     const info = await stat(file);
