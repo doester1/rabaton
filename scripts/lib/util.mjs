@@ -23,7 +23,13 @@ export async function fetchWithRetry(url, { timeoutMs = 20000, retries = 2, acce
           'Accept-Language': 'pl-PL,pl;q=0.9,en;q=0.7',
         },
       });
-      if (res.status >= 500 || res.status === 429) throw new Error(`HTTP ${res.status}`);
+      if (res.status >= 500 || res.status === 429) {
+        const err = new Error(`HTTP ${res.status}`);
+        const ra = Number(res.headers.get('retry-after'));
+        if (ra > 0) err.retryAfterMs = Math.min(ra * 1000, 15000);
+        else if (res.status === 429) err.retryAfterMs = 4000 * (attempt + 1);
+        throw err;
+      }
       if (!res.ok) {
         const body = (await res.text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 160);
         const err = new Error(`HTTP ${res.status}${body ? `: ${body}` : ''}`);
@@ -34,7 +40,7 @@ export async function fetchWithRetry(url, { timeoutMs = 20000, retries = 2, acce
     } catch (err) {
       lastErr = err.name === 'AbortError' ? new Error(`Przekroczono limit czasu (${timeoutMs} ms)`) : err;
       if (err.fatal || attempt === retries) break;
-      await sleep(800 * (attempt + 1));
+      await sleep(err.retryAfterMs || 800 * (attempt + 1));
     } finally {
       clearTimeout(timer);
     }

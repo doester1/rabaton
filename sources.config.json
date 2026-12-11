@@ -1,5 +1,5 @@
 {
-  "$comment": "Lista źródeł promocji. Typy: rss (dowolny kanał RSS/Atom), steam, gog, epic, gamerpower, cheapshark. Ustaw enabled:false, żeby wyłączyć źródło. retainDays = ile dni trzymać okazje, które zniknęły już ze źródła (0 = tylko bieżące).",
+  "$comment": "Lista źródeł promocji. Typy: rss (dowolny kanał RSS/Atom), shopify i woocommerce (dowolny sklep na tych platformach – wystarczy domain), steam, gog, epic, gamerpower, cheapshark. Ustaw enabled:false, żeby wyłączyć źródło. retainDays = ile dni trzymać okazje, które zniknęły już ze źródła (0 = tylko bieżące).",
   "settings": {
     "maxDeals": 2000,
     "maxAgeDays": 10,
@@ -30,6 +30,16 @@
       "retainDays": 3,
       "enabled": true
     },
+    { "id": "shop-pepco", "name": "Pepco", "type": "shopify", "domain": "www.pepco.pl", "store": "Pepco", "limit": 150, "maxPages": 6, "retainDays": 0, "enabled": true },
+    { "id": "shop-bellamy", "name": "Bellamy (meble dziecięce)", "type": "shopify", "domain": "www.bellamy.pl", "store": "Bellamy", "category": "Dzieci", "retainDays": 0, "enabled": true },
+    { "id": "shop-eveline", "name": "Eveline Cosmetics", "type": "shopify", "domain": "www.eveline.pl", "store": "Eveline", "category": "Zdrowie i uroda", "retainDays": 0, "enabled": true },
+    { "id": "shop-yope", "name": "YOPE", "type": "shopify", "domain": "yope.me", "store": "YOPE", "category": "Zdrowie i uroda", "retainDays": 0, "enabled": true },
+    { "id": "shop-mokosh", "name": "Mokosh", "type": "shopify", "domain": "www.mokosh.pl", "store": "Mokosh", "category": "Zdrowie i uroda", "retainDays": 0, "enabled": true },
+    { "id": "shop-sylveco", "name": "Sylveco", "type": "woocommerce", "domain": "www.sylveco.pl", "store": "Sylveco", "category": "Zdrowie i uroda", "retainDays": 0, "enabled": true },
+    { "id": "shop-vianek", "name": "Vianek", "type": "woocommerce", "domain": "www.vianek.pl", "store": "Vianek", "category": "Zdrowie i uroda", "retainDays": 0, "enabled": true },
+    { "id": "shop-paese", "name": "Paese", "type": "woocommerce", "domain": "www.paese.pl", "store": "Paese", "category": "Zdrowie i uroda", "retainDays": 0, "enabled": true },
+    { "id": "shop-czajnikowy", "name": "Czajnikowy (herbata)", "type": "woocommerce", "domain": "www.czajnikowy.com.pl", "store": "Czajnikowy", "category": "Spożywcze", "retainDays": 0, "enabled": true },
+    { "id": "shop-manymornings", "name": "Many Mornings (skarpety)", "type": "woocommerce", "domain": "manymornings.com", "store": "Many Mornings", "category": "Moda", "retainDays": 0, "enabled": true },
     {
       "id": "steam",
       "name": "Steam – promocje",

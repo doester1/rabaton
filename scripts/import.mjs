@@ -12,6 +12,8 @@ import epic from './sources/epic.mjs';
 import gamerpower from './sources/gamerpower.mjs';
 import steam from './sources/steam.mjs';
 import gog from './sources/gog.mjs';
+import shopify from './sources/shopify.mjs';
+import woocommerce from './sources/woocommerce.mjs';
 import { setUserAgent } from './lib/util.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -22,7 +24,7 @@ export const PUBLIC_DATA = join(ROOT, 'public', 'data', 'deals.json');
 export const LOCAL_DATA = join(ROOT, '.data', 'deals.json');
 export const OUTPUT_PATH = process.argv.includes('--publish') ? PUBLIC_DATA : LOCAL_DATA;
 
-const ADAPTERS = { rss, cheapshark, epic, gamerpower, steam, gog };
+const ADAPTERS = { rss, cheapshark, epic, gamerpower, steam, gog, shopify, woocommerce };
 const DAY = 24 * 60 * 60 * 1000;
 
 export async function loadConfig() {
@@ -37,6 +39,21 @@ async function loadPrevious() {
     } catch { /* brak pliku – spróbuj następnego */ }
   }
   return { deals: [], sources: [] };
+}
+
+const INTERMEDIARIES = [
+  [/(^|\.)pepper\.pl$/i, 'Pepper'],
+  [/(^|\.)gamerpower\.com$/i, 'GamerPower'],
+  [/(^|\.)cheapshark\.com$/i, 'CheapShark'],
+];
+
+/** Okazje zapisane starszą wersją importera nie mają pola `direct` – ustal je z adresu. */
+function normalizeOld(d) {
+  if (typeof d.direct === 'boolean') return d;
+  let host = '';
+  try { host = new URL(d.url).hostname; } catch { /* zły adres */ }
+  const hit = INTERMEDIARIES.find(([re]) => re.test(host));
+  return { ...d, direct: !hit, via: hit ? hit[1] : undefined };
 }
 
 function isValidDeal(d) {
@@ -107,7 +124,7 @@ export async function runImport({ log = console.log } = {}) {
         lastSeenAt: nowIso,
       });
     }
-    for (const d of kept) if (!merged.has(d.id)) merged.set(d.id, d);
+    for (const d of kept) if (!merged.has(d.id)) merged.set(d.id, normalizeOld(d));
 
     sourcesStatus.push({
       id: source.id,

@@ -28,6 +28,8 @@ Skonfigurowane w [`sources.config.json`](sources.config.json):
 
 | Źródło | Co daje | Link | Rabat |
 |---|---|---|---|
+| Sklepy na WooCommerce (Store API): Sylveco, Vianek, Paese, Czajnikowy, Many Mornings | produkty w promocji, cena i cena regularna | prosto do produktu | zawsze |
+| Sklepy na Shopify (`/products.json`): Pepco, Eveline, YOPE, Mokosh, Bellamy | produkty z ceną niższą niż „przed” | prosto do produktu | zawsze |
 | Steam (oficjalne Web API) | przecenione gry, ceny w zł, data końca promocji | prosto do sklepu | zawsze |
 | GOG.com (katalog sklepu) | przecenione gry, ceny w zł | prosto do sklepu | zawsze |
 | Epic Games Store (API) | gry rozdawane obecnie za darmo | prosto do sklepu | −100% |
@@ -44,6 +46,16 @@ Skonfigurowane w [`sources.config.json`](sources.config.json):
 Strony okazji na Pepperze są pobierane tylko dla nowych okazji (maks. 40 na import, z przerwami), a wynik jest zapamiętywany.
 
 ### Dodanie nowego źródła
+
+**Sklep na Shopify albo WooCommerce** – najlepsza opcja: pełne ceny, rabat i link prosto do produktu. Wystarczy domena:
+
+```json
+{ "id": "shop-nazwa", "name": "Nazwa sklepu", "type": "woocommerce", "domain": "www.sklep.pl", "store": "Nazwa", "category": "Dom", "retainDays": 0, "enabled": true }
+```
+
+Jak sprawdzić platformę sklepu: jeśli `https://sklep.pl/wp-json/wc/store/v1/products?on_sale=true` zwraca listę produktów, to WooCommerce. Jeśli `https://sklep.pl/products.json` zwraca `{"products":[...]}`, to Shopify. `id` sklepu zaczynaj od `shop-`, żeby strona przeplatała go z innymi sklepami w „Polecanych”. Shopify ogranicza liczbę zapytań, więc importer odpytuje te sklepy po kolei, z przerwami.
+
+> Allegro nie da się podłączyć: jego oficjalne API nie ma już wyszukiwania ofert, a katalog produktów nie zawiera cen.
 
 **Kanał RSS/Atom** (najprościej – wiele sklepów, blogów okazji i serwisów ma RSS):
 

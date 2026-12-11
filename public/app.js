@@ -80,6 +80,12 @@ async function loadData({ silent = false } = {}) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const next = await res.json();
     next.deals.forEach((d) => {
+      // Starsze dane bez pola `direct`: link do serwisu z okazjami to nie link do sklepu.
+      if (typeof d.direct !== 'boolean') {
+        const via = /pepper\.pl/.test(d.url) ? 'Pepper' : /gamerpower\.com/.test(d.url) ? 'GamerPower' : /cheapshark\.com/.test(d.url) ? 'CheapShark' : null;
+        d.direct = !via;
+        if (via) d.via = via;
+      }
       d._t = Date.parse(d.publishedAt || d.firstSeenAt) || 0;
       d._search = `${d.title} ${d.store || ''} ${d.category} ${d.description}`.toLocaleLowerCase('pl');
     });
@@ -145,7 +151,7 @@ function passes(d, skip) {
 function mixSort(list) {
   const groups = new Map();
   for (const d of list) {
-    const g = d.source.startsWith('pepper') ? 'pepper' : d.type === 'free' ? 'free' : d.source;
+    const g = d.source.startsWith('pepper') ? 'pepper' : d.source.startsWith('shop-') ? 'shops' : d.type === 'free' ? 'free' : d.source;
     if (!groups.has(g)) groups.set(g, []);
     groups.get(g).push(d);
   }
@@ -153,9 +159,21 @@ function mixSort(list) {
     (d.discount > 0 ? 600 : 0) + (d.direct !== false ? 1000 : 0) +
     (d.heat ?? 0) * 2 + (d.discount ?? 0) + (isNew(d) ? 50 : 0) + Math.max(0, 30 - (Date.now() - d._t) / 3600e3);
   for (const arr of groups.values()) arr.sort((a, b) => score(b) - score(a));
-  const weights = { pepper: 3, free: 1 };
+  // W grupie sklepów: po kolei z każdego sklepu, żeby jeden nie zajął całej góry listy.
+  if (groups.has('shops')) {
+    const byShop = new Map();
+    for (const d of groups.get('shops')) {
+      if (!byShop.has(d.source)) byShop.set(d.source, []);
+      byShop.get(d.source).push(d);
+    }
+    const rr = [];
+    const shopLists = [...byShop.values()];
+    while (shopLists.some((l) => l.length)) for (const l of shopLists) if (l.length) rr.push(l.shift());
+    groups.set('shops', rr);
+  }
+  const weights = { pepper: 3, shops: 3, free: 1 };
   const out = [];
-  const order = ['pepper', 'steam', 'free', 'gog'];
+  const order = ['pepper', 'shops', 'steam', 'free', 'gog'];
   const rank = (g) => (order.indexOf(g) + 1 || order.length + 1);
   const lanes = [...groups.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
   while (out.length < list.length) {
